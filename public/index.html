@@ -3,31 +3,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERP Prototype</title>
+<link rel="stylesheet" href="/styles.css">
 <style>
-  * { box-sizing: border-box }
-  body { max-width: 54rem; margin: 3rem auto; padding: 0 1.25rem; font: 16px/1.5 system-ui; color: #172331; background: #f6f8fa }
-  section { background: white; border: 1px solid #dfe5ea; padding: 1.25rem; border-radius: .75rem; margin-block: 1rem }
-  h1, h2 { line-height: 1.2 }
-  form, label { display: grid; gap: .4rem }
-  form { gap: .8rem }
-  .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-block: .7rem }
-  input, button, select, textarea { font: inherit; padding: .5rem .7rem }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere }
-  .workspace-bar, .order-header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
-  .workspace-bar nav, .order-header .actions { margin: 0 }
-  .workspace-bar p, .order-header h2 { margin: 0 }
-  #workspace details { margin-top: .85rem }
-  #workspace summary { cursor: pointer; color: #4b596b }
+  #orders-dashboard, #order-panel, #schema-builder { background: var(--color-surface); border: 1px solid var(--color-border); padding: 1.25rem; border-radius: var(--radius); margin-block: 1rem }
+  .order-header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
+  .order-header .actions, .order-header h2 { margin: 0 }
   .orders-table-scroll { overflow: auto }
   #orders-table { width: 100%; border-collapse: collapse; text-align: left }
   #orders-table th, #orders-table td { padding: .65rem .75rem; border-bottom: 1px solid #dfe5ea; vertical-align: top }
   #orders-table th { background: #f5f8fc; color: #3d4c5e }
   #orders-table td { min-width: 6rem; max-width: 20rem; overflow-wrap: anywhere; white-space: pre-wrap }
-  #orders-table button, .workspace-bar button { white-space: nowrap }
-  .primary-action { background: #285ea8; border: 1px solid #285ea8; color: white; border-radius: .35rem }
-  .primary-action:disabled { opacity: .55 }
-  #orders-table button, #orders-pagination button, #order-back { border: 1px solid #b8c6d6; border-radius: .35rem; background: white }
-  #orders-dashboard button:focus-visible, #order-panel button:focus-visible, #workspace button:focus-visible { outline: 2px solid #285ea8; outline-offset: 2px }
+  #orders-table button { white-space: nowrap }
   #orders-page { align-self: center; color: #4b596b }
   #order-controls { border: 0; margin: 0; padding: 0; min-width: 0 }
   #order-fields, .order-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 }
@@ -71,41 +57,39 @@
     .form-workspace, #form-preview { grid-template-columns: minmax(0, 1fr) }
     #order-fields, .order-values { grid-template-columns: minmax(0, 1fr) }
   }
-  [hidden] { display: none !important }
 </style>
-<main>
-  <h1>ERP Prototype</h1>
-  <p role="status" id="status">Checking Neon configuration…</p>
-  <section id="auth" hidden>
-    <h2>Account</h2>
-    <form id="login">
-      <label>Name (new accounts)<input name="name" autocomplete="name"></label>
-      <label>Email<input required name="email" type="email" autocomplete="email"></label>
-      <label>Password<input required name="password" type="password" autocomplete="current-password"></label>
-      <div class="actions">
-        <button name="action" value="signin">Sign in</button>
-        <button name="action" value="signup">Create account</button>
-      </div>
-    </form>
-  </section>
-  <section id="workspace" aria-label="Workspace" hidden>
-    <div class="workspace-bar">
-      <p id="identity"></p>
-      <nav class="actions" aria-label="Workspace">
-        <button id="dashboard-nav" type="button" aria-current="page">Dashboard</button>
+<header class="app-header">
+  <div class="workspace-bar">
+    <h1 class="app-brand">ERP Prototype</h1>
+    <div id="workspace" hidden>
+      <nav class="workspace-nav" aria-label="Workspace">
+        <button id="dashboard-nav" type="button" aria-current="page">Purchase orders</button>
         <button id="builder-nav" type="button" hidden>Builder</button>
-        <button id="signout" type="button">Sign out</button>
       </nav>
-    </div>
-    <details>
-      <summary>Service checks</summary>
-      <div class="actions">
-        <button id="postgres" type="button">Read Postgres state</button>
-        <button id="gateway" type="button" hidden>Test AI Gateway</button>
+      <div class="workspace-account">
+        <p class="account-identity"><span id="identity"></span><span id="identity-role"></span></p>
+        <button id="signout" class="secondary-action" type="button">Sign out</button>
       </div>
-      <pre id="result"></pre>
-    </details>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="auth" class="sign-in-screen" aria-labelledby="sign-in-title">
+    <div class="surface sign-in-card">
+      <h2 id="sign-in-title" tabindex="-1">Sign in</h2>
+      <form id="login" hidden>
+        <label>Name (new accounts)<input name="name" autocomplete="name"></label>
+        <label>Email<input required name="email" type="email" autocomplete="email"></label>
+        <label>Password<input required name="password" type="password" autocomplete="current-password"></label>
+        <div class="sign-in-actions">
+          <button class="primary-action" name="action" value="signin">Sign in</button>
+          <button class="secondary-action" name="action" value="signup">Create account</button>
+        </div>
+      </form>
+      <p id="status" class="status-message" role="status">Checking Neon configuration…</p>
+    </div>
   </section>
+  <p id="workspace-status" class="status-message" role="status"></p>
   <section id="orders-dashboard" aria-labelledby="orders-title" hidden>
     <div class="order-header">
       <h2 id="orders-title" tabindex="-1">Purchase orders</h2>
@@ -241,6 +225,15 @@
       </div>
     </template>
   </section>
+  <details id="service-checks" class="service-checks" hidden>
+    <summary>Service checks</summary>
+    <div class="actions">
+      <button id="postgres" type="button">Read Postgres state</button>
+      <button id="gateway" type="button" hidden>Test AI Gateway</button>
+    </div>
+    <p id="service-status" class="status-message" role="status"></p>
+    <pre id="result"></pre>
+  </details>
 </main>
 <script type="module" src="/app.js"></script>
 </html>
