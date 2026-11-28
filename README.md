@@ -1,6 +1,58 @@
 # ERP UI Builder Prototype
 
-Run the prototype locally with Cloudflare Wrangler, Neon Postgres, and Neon Auth.
+ERP UI Builder is a low-code prototype for managing purchase orders. An
+administrator designs the order fields, form, and dashboard table in the
+browser. One published configuration drives the table, the order forms,
+and server-side validation.
+
+The browser app uses JavaScript and HTML. Cloudflare Workers serves the app
+and its API, Neon Auth (managed Better Auth) handles email and password
+authentication, and Neon Postgres stores configuration and purchase orders.
+
+## What the app can do
+
+| Role | Features |
+| --- | --- |
+| User | Sign up, sign in, and sign out. Browse the paginated purchase-order dashboard and create, open, edit, or delete orders once an administrator publishes a configuration. |
+| Admin | Use all User features. Open Builder to configure the order schema, form layout, table columns, filters, and sorting. Save a draft, preview the draft form, and publish the configuration. |
+
+- **Schema Builder** defines field labels and types, required fields, and
+  dropdown options. It supports text, numbers, dates, and dropdowns.
+- **Form Builder** lays out fields and section headings with drag-and-drop or
+  move buttons. Items can use half or full width.
+- **Table Builder** selects and orders columns. Admins use controls for filter
+  fields, operators, and values, and for sort fields and directions. The
+  Worker applies the published filters and sort to queries in Neon Postgres.
+- **Draft and Publish** lets Admin save configuration changes separately.
+  Dashboard and order forms keep using the last published configuration until
+  Admin publishes the draft.
+
+## Project structure
+
+```text
+public/
+  index.html           Page markup and styles
+src/
+  app.js               Sign-in, session handling, navigation, and API calls
+  orders-view.js       Dashboard, pagination, and order forms
+  schema-editor.js     Field editor, draft saving, and publishing
+  form-editor.js       Form layout editor and draft preview
+  table-editor.js      Column, filter, and sort controls
+worker.js              Cloudflare Worker entry point and API routes
+metadata.js            Configuration and order-value validation
+metadata-store.js      Draft and published configuration storage
+order-store.js         Purchase-order queries and writes
+neon-services.js       Auth token verification and AI Gateway connectivity check
+schema.sql             Postgres tables and migration statements
+scripts/
+  migrate.js           Applies the Postgres schema to the selected Neon branch
+  smoke-preview.js     Exercises publishing and order CRUD against a Preview
+test/                  Auth, metadata, and order API tests
+neon.ts                Neon service configuration
+wrangler.jsonc         Worker, static assets, and browser build configuration
+```
+
+`npm run build:assets` bundles `src/app.js` into `public/app.js`.
 
 ## Run the app
 
@@ -28,10 +80,10 @@ proxy for email sign-up, sign-in and sign-out. Generate a separate secret for
 each environment with `openssl rand -base64 32`. The proxy lets browsers use
 an app-domain session cookie even when they block cross-site cookies.
 
-To grant the first administrator access, set `ERP_ADMIN_USER_ID` to the ID
-of the administrator's user on the configured Neon Auth branch. Other
-authenticated users have the User role. Set the same variable in
-`.env.local` when testing administrator behavior locally.
+Set `ERP_ADMIN_USER_ID` to the Neon Auth user ID of the one account that
+should have the Admin role in this environment. Other authenticated accounts
+have the User role. Set the same variable in `.env.local` when testing
+administrator behavior locally.
 
 Use a development Neon branch when testing changes to data. Keep
 `.env.local`, `.dev.vars` files, and credentials outside Git.
@@ -56,12 +108,7 @@ or changes its type while a submission has data for that field leaves the
 published configuration and the submission intact. Address the conflict in
 the draft and try again.
 
-## Work with orders
-
-Sign in as Admin to open Builder and configure the schema, form, columns,
-filters, and sort. Save the draft, then publish it. Dashboard and order editing
-use the published configuration. An authenticated User can create an order,
-open it from Dashboard, edit it, or delete it.
+## Purchase order API
 
 `GET /api/orders?page=1` returns the published configuration, its `revision`,
 and a page of records. `GET /api/orders/:id` returns a single record with its
