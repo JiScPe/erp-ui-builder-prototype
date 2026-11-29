@@ -204,6 +204,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary)
 .service-checks pre { white-space: pre-wrap; overflow-wrap: anywhere }
 .service-checks pre:empty { display: none }
 
+#discard-changes {
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+#discard-changes::backdrop { background: #16274266 }
+#discard-changes h2 { margin: 0; font-size: 1.25rem }
+#discard-changes p { color: var(--color-muted) }
+#discard-changes .actions { justify-content: flex-end; margin: 1.25rem 0 0 }
+
 @media (max-width: 42rem) {
   :root { --header-height: 3.25rem; --page-gutter: .875rem }
 

@@ -26,8 +26,8 @@ authentication, and Neon Postgres stores configuration and purchase orders.
   fields, operators, and values, and for sort fields and directions. The
   Worker applies the published filters and sort to queries in Neon Postgres.
 - **Draft and Publish** lets Admin save configuration changes separately.
-  Dashboard and order forms keep using the last published configuration until
-  Admin publishes the draft.
+  The purchase order list and forms use the last published configuration
+  until Admin publishes the draft.
 
 ## Project structure
 
@@ -35,9 +35,12 @@ authentication, and Neon Postgres stores configuration and purchase orders.
 public/
   index.html           Page markup
   styles.css           Shared styles and workspace shell
+  orders.css           Purchase order list, detail, and form styles
+  builder.css          Builder tabs, editors, and draft status styles
 src/
   app.js               Sign-in, session handling, navigation, and API calls
-  orders-view.js       Dashboard, pagination, and order forms
+  discard-changes.js   Shared confirmation for leaving unsaved edits
+  orders-view.js       Purchase order list, pagination, and forms
   schema-editor.js     Field editor, draft saving, and publishing
   form-editor.js       Form layout editor and draft preview
   table-editor.js      Column, filter, and sort controls

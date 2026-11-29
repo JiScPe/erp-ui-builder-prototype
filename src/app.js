@@ -1,6 +1,7 @@
 import { createAuthClient } from '@neon/auth';
 import { ordersView } from './orders-view.js';
 import { schemaEditor } from './schema-editor.js';
+import { confirmDiscardChanges } from './discard-changes.js';
 
 const element = id => document.getElementById(id);
 const status = element('status');
@@ -71,6 +72,16 @@ function showBuilder() {
   element('schema-heading').focus();
 }
 
+function hasUnsavedChanges() {
+  return builder.hidden ? orders.hasUnsavedChanges() : schema.hasUnsavedChanges();
+}
+
+async function canLeaveWorkspaceView() {
+  const owner = session;
+  if (!owner || dashboardNav.disabled || (!builder.hidden && schema.isPending())) return false;
+  return (!hasUnsavedChanges() || await confirmDiscardChanges()) && session === owner;
+}
+
 async function api(path, method = 'GET', authenticated = true, { body, signal } = {}) {
   const headers = {};
   if (authenticated) {
@@ -117,10 +128,10 @@ async function refresh() {
   showDashboard();
 }
 
-function action(target, actionStatus, callback) {
+function action(target, actionStatus, callback, canStart) {
   target.addEventListener('click', async () => {
     const owner = session;
-    if (!owner) return;
+    if (!owner || (canStart && !await canStart())) return;
     target.disabled = true;
     updateStatus(actionStatus, '');
     try { await callback(owner.controller.signal); }
@@ -130,8 +141,23 @@ function action(target, actionStatus, callback) {
 }
 
 element('schema-heading').tabIndex = -1;
-dashboardNav.addEventListener('click', showDashboard);
-builderNav.addEventListener('click', showBuilder);
+dashboardNav.addEventListener('click', async () => {
+  const leavingBuilder = !builder.hidden;
+  if (!await canLeaveWorkspaceView()) return;
+  if (leavingBuilder && schema.hasUnsavedChanges()) {
+    schema.setAdmin(false);
+    builderLoaded = false;
+  }
+  showDashboard();
+});
+builderNav.addEventListener('click', async () => {
+  if (builder.hidden && session?.isAdmin && await canLeaveWorkspaceView()) showBuilder();
+});
+window.addEventListener('beforeunload', event => {
+  if (!session || !hasUnsavedChanges()) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -170,7 +196,7 @@ action(element('signout'), workspaceStatus, async () => {
   const { error } = await auth.signOut();
   if (error) throw new Error(error.message);
   showSignIn();
-});
+}, canLeaveWorkspaceView);
 
 try {
   const config = await api('/api/config', 'GET', false);
