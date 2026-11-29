@@ -1,4 +1,5 @@
 import { layoutFor, validRecordValues } from '../metadata.js';
+import { confirmDiscardChanges } from './discard-changes.js';
 
 const endpoint = '/api/orders';
 const element = id => document.getElementById(id);
@@ -15,9 +16,9 @@ function tagged(tag, text, className) {
   return node;
 }
 
-function displayField(field, value) {
+function displayField(field, value, headingTag = 'h4') {
   const node = field.type === 'heading'
-    ? tagged('h3', field.label)
+    ? tagged(headingTag, field.label)
     : tagged('div', undefined, 'order-value');
   if (field.type !== 'heading') node.append(tagged('strong', field.label), tagged('span', showValue(value)));
   if (field.width) node.dataset.width = String(field.width);
@@ -25,7 +26,7 @@ function displayField(field, value) {
 }
 
 function editField(field, savedValue) {
-  if (field.type === 'heading') return { node: displayField(field) };
+  if (field.type === 'heading') return { node: displayField(field, undefined, 'h3') };
   const label = tagged('label', field.label + (field.required ? ' (required)' : ''));
   const control = tagged(field.type === 'select' ? 'select' : 'input');
   const value = typeof savedValue === 'string' ? savedValue : String(savedValue ?? '');
@@ -59,9 +60,12 @@ function editField(field, savedValue) {
     label.append(control);
   }
   const initialValue = control.value;
+  const initialCustomError = control.validity.customError;
   return {
     node: label,
     control,
+    hasChanged: () => control.value !== initialValue ||
+      control.validity.badInput || control.validity.customError !== initialCustomError,
     read: () => control.value === initialValue && (initialValue || acceptedBlank) ? value : control.value,
   };
 }
@@ -77,11 +81,16 @@ export function ordersView(api, setNavigationLocked) {
   const previous = element('orders-previous');
   const next = element('orders-next');
   const panel = element('order-panel');
+  const header = element('order-header');
   const title = element('order-title');
   const status = element('order-status');
   const detail = element('order-detail');
   const edit = element('order-edit');
+  const detailActions = element('order-detail-actions');
+  const moreActions = element('order-more-actions');
+  const deleteOrder = element('order-delete');
   const editor = element('order-editor');
+  const formFooter = element('order-form-footer');
   const controls = element('order-controls');
   const back = element('order-back');
   const confirm = element('order-delete-confirm');
@@ -89,6 +98,16 @@ export function ordersView(api, setNavigationLocked) {
   const cancelDelete = element('order-delete-cancel');
   let view;
   let page = 1;
+
+  function hasUnsavedChanges() {
+    return view?.fields?.some(field => field.hasChanged?.()) ?? false;
+  }
+
+  async function canLeaveEditor(trigger) {
+    if (!hasUnsavedChanges()) return true;
+    trigger.focus();
+    return confirmDiscardChanges();
+  }
 
   function setWriting(current, writing) {
     current.writing = writing;
@@ -102,12 +121,16 @@ export function ordersView(api, setNavigationLocked) {
     view = kind ? { kind, controller: new AbortController(), ...screen } : undefined;
     dashboard.hidden = kind !== 'dashboard';
     panel.hidden = !kind || kind === 'dashboard';
-    detail.hidden = true;
+    detail.hidden = detailActions.hidden = true;
+    moreActions.open = false;
     editor.hidden = true;
     element('order-fields').replaceChildren();
     element('order-values').replaceChildren();
     element('order-other-values').replaceChildren();
+    if (kind === 'edit' || kind === 'new') formFooter.before(status);
+    else header.after(status);
     status.textContent = '';
+    status.dataset.tone = '';
     back.disabled = controls.disabled = confirmDelete.disabled = cancelDelete.disabled = false;
     setNavigationLocked(false);
     return view;
@@ -128,8 +151,9 @@ export function ordersView(api, setNavigationLocked) {
       const row = tagged('tr');
       row.dataset.orderId = record.id;
       for (const field of columns) row.append(tagged('td', showValue(valuesFrom(record.values, field.id))));
-      const open = tagged('button', 'Open #' + record.id);
+      const open = tagged('button', 'Open', 'text-action');
       open.type = 'button';
+      open.setAttribute('aria-label', 'Open order #' + record.id);
       open.dataset.openOrder = record.id;
       const cell = tagged('td');
       cell.append(open);
@@ -152,7 +176,8 @@ export function ordersView(api, setNavigationLocked) {
     tHead.replaceChildren();
     body.replaceChildren();
     newOrder.disabled = refresh.disabled = previous.disabled = next.disabled = true;
-    dashboardStatus.textContent = 'Loading orders…';
+    dashboardStatus.dataset.tone = '';
+    dashboardStatus.textContent = 'Loading purchase orders…';
     try {
       const url = endpoint + '?page=' + page;
       const data = await api(url, 'GET', true, { signal: current.controller.signal });
@@ -162,13 +187,17 @@ export function ordersView(api, setNavigationLocked) {
       }
       current.data = data;
       dashboardRows(data);
+      dashboardStatus.dataset.tone = message ? 'success' : '';
       dashboardStatus.textContent = [
         message,
         !data.config ? 'An admin can publish the purchase order configuration in Builder.' : '',
         data.records.length === 0 ? 'No purchase orders to show.' : '',
       ].filter(Boolean).join(' ');
     } catch (error) {
-      if (view === current) dashboardStatus.textContent = [message, error.message].filter(Boolean).join(' ');
+      if (view === current) {
+        dashboardStatus.dataset.tone = 'error';
+        dashboardStatus.textContent = [message, error.message].filter(Boolean).join(' ');
+      }
     } finally {
       if (view === current) refresh.disabled = false;
     }
@@ -194,7 +223,7 @@ export function ordersView(api, setNavigationLocked) {
     element('order-other').hidden = other.length === 0;
     element('order-other').open = layout.length === 0;
     edit.disabled = !canEdit(config);
-    detail.hidden = false;
+    detail.hidden = detailActions.hidden = false;
     status.textContent = message;
   }
 
@@ -207,7 +236,10 @@ export function ordersView(api, setNavigationLocked) {
       const data = await api(orderPath(id), 'GET', true, { signal: current.controller.signal });
       if (view === current) showDetail(data);
     } catch (error) {
-      if (view === current) status.textContent = error.message;
+      if (view === current) {
+        status.dataset.tone = 'error';
+        status.textContent = error.message;
+      }
     }
   }
 
@@ -223,6 +255,7 @@ export function ordersView(api, setNavigationLocked) {
 
   async function writeOrder(current, path, method, body, message) {
     setWriting(current, true);
+    status.dataset.tone = '';
     status.textContent = method === 'DELETE' ? 'Deleting order…' : 'Saving order…';
     try {
       await api(path, method, true, { body, signal: current.controller.signal });
@@ -230,6 +263,7 @@ export function ordersView(api, setNavigationLocked) {
     } catch (error) {
       if (view !== current) return;
       if (confirm.open) confirm.close();
+      status.dataset.tone = 'error';
       status.textContent = error.message;
     } finally {
       if (view === current) setWriting(current, false);
@@ -246,12 +280,17 @@ export function ordersView(api, setNavigationLocked) {
     const open = event.target.closest('[data-open-order]');
     if (open) openOrder(open.dataset.openOrder);
   });
-  back.addEventListener('click', () => showDashboard(page, '', true));
+  back.addEventListener('click', async () => {
+    const current = view;
+    if (await canLeaveEditor(back) && view === current) showDashboard(page, '', true);
+  });
   edit.addEventListener('click', () => {
     if (view?.kind === 'detail' && canEdit(view.data.config)) showEditor(view.data, view.data.record);
   });
-  element('order-cancel').addEventListener('click', () => {
-    if (view?.kind === 'edit') showDetail(view.data);
+  element('order-cancel').addEventListener('click', async event => {
+    const current = view;
+    if (!(await canLeaveEditor(event.currentTarget)) || view !== current) return;
+    if (current?.kind === 'edit') showDetail(current.data);
     else showDashboard(page, '', true);
   });
   editor.addEventListener('submit', event => {
@@ -261,6 +300,7 @@ export function ordersView(api, setNavigationLocked) {
     const { data, fields, layout } = current;
     const values = Object.fromEntries(fields.filter(field => field.control).map(field => [field.control.name, field.read()]));
     if (!validRecordValues(layout, values)) {
+      status.dataset.tone = 'error';
       status.textContent = 'Check the values and required fields in the published form.';
       return;
     }
@@ -271,8 +311,19 @@ export function ordersView(api, setNavigationLocked) {
       writeOrder(current, endpoint, 'POST', payload, 'Order created.');
     }
   });
-  element('order-delete').addEventListener('click', () => {
-    if (view?.kind === 'detail' && !view.writing) confirm.showModal();
+  moreActions.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !moreActions.open) return;
+    event.preventDefault();
+    moreActions.open = false;
+    moreActions.firstElementChild.focus();
+  });
+  moreActions.addEventListener('focusout', event => {
+    if (!confirm.open && !moreActions.contains(event.relatedTarget)) moreActions.open = false;
+  });
+  deleteOrder.addEventListener('click', () => {
+    if (view?.kind !== 'detail' || view.writing) return;
+    deleteOrder.focus();
+    confirm.showModal();
   });
   cancelDelete.addEventListener('click', () => confirm.close());
   confirm.addEventListener('cancel', event => {
@@ -289,6 +340,7 @@ export function ordersView(api, setNavigationLocked) {
   });
 
   return {
+    hasUnsavedChanges,
     show() { showDashboard(1, '', true); },
     hide() {
       changeView();
