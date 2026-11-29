@@ -50,50 +50,7 @@ function defaultFilter(field) {
   };
 }
 
-export function tableEditor(formBuilder) {
-  const panel = create('div');
-  panel.id = 'table-builder';
-  panel.setAttribute('role', 'region');
-  panel.setAttribute('aria-labelledby', 'table-builder-title');
-  const style = create('style');
-  style.textContent = `
-      #table-builder { border-top: 1px solid #dfe5ea; padding-top: 1rem }
-      #table-builder h3, #table-builder h4 { margin-block: 0 .6rem }
-      #table-builder .table-settings { display: grid; gap: .85rem; grid-template-columns: repeat(2, minmax(0, 1fr)) }
-      #table-builder .table-settings > :first-child { grid-column: 1 / -1 }
-      #table-builder .table-group { min-width: 0; border: 1px solid #dfe5ea; border-radius: .5rem; padding: .75rem }
-      #table-builder ol { display: grid; gap: .5rem; padding: 0; list-style: none }
-      #table-builder ol:empty { display: none }
-      #table-builder li { padding: .5rem; background: #f6f8fa; border-radius: .35rem; display: grid; gap: .4rem }
-      #table-builder li > span { overflow-wrap: anywhere }
-      #table-builder button { padding: .35rem .55rem }
-      #table-builder select, #table-builder input, #table-builder textarea { min-width: 0; width: 100% }
-      #table-builder .filter-error { color: #982636; margin: 0 }
-      @media (max-width: 42rem) { #table-builder .table-settings { grid-template-columns: minmax(0, 1fr) } }
-  `;
-  document.head.append(style);
-  panel.innerHTML = `
-    <h3 id="table-builder-title">Table Builder</h3>
-    <div class="table-settings">
-      <div class="table-group" role="group" aria-labelledby="table-columns-title">
-        <h4 id="table-columns-title">Columns</h4>
-        <ol id="table-columns" aria-label="Column order"></ol>
-        <label>Column field<select id="table-column-field"></select></label>
-        <div class="actions"><button type="button" id="table-add-column">Add column</button></div>
-      </div>
-      <div class="table-group" role="group" aria-labelledby="table-filters-title">
-        <h4 id="table-filters-title">Filters</h4>
-        <ol id="table-filters" aria-label="Filter rules"></ol>
-        <button type="button" id="table-add-filter">Add filter</button>
-      </div>
-      <div class="table-group" role="group" aria-labelledby="table-sort-title">
-        <h4 id="table-sort-title">Sort</h4>
-        <ol id="table-sort" aria-label="Sort priority"></ol>
-        <button type="button" id="table-add-sort">Add sort</button>
-      </div>
-    </div>
-  `;
-  formBuilder.after(panel);
+export function tableEditor(panel, onChange) {
   const get = id => panel.querySelector('#' + id);
   const columnRows = get('table-columns');
   const filterRows = get('table-filters');
@@ -118,6 +75,7 @@ export function tableEditor(formBuilder) {
       const next = index + offset;
       [items[index], items[next]] = [items[next], items[index]];
       render();
+      onChange();
       const button = rows.children[next].querySelector('[' + attr + ']');
       (button.disabled ? rows.children[next].querySelector('[data-remove]') : button).focus();
     }
@@ -130,6 +88,7 @@ export function tableEditor(formBuilder) {
     actions.append(action('Remove', 'data-remove', () => {
       items.splice(index, 1);
       render();
+      onChange();
       const row = rows.children[Math.min(index, rows.children.length - 1)];
       (row?.querySelector('[data-remove]') ?? addButton).focus();
     }));
@@ -186,6 +145,7 @@ export function tableEditor(formBuilder) {
       fieldSelect.addEventListener('change', () => {
         filters[index] = defaultFilter(fields.get(fieldSelect.value));
         renderFilters();
+        onChange();
         filterRows.children[index].querySelector('[data-field]').focus();
       });
       const operator = create('select');
@@ -207,8 +167,12 @@ export function tableEditor(formBuilder) {
       operator.addEventListener('change', () => {
         filter.operator = operator.value;
         showValidation();
+        onChange();
       });
-      value.addEventListener('input', showValidation);
+      value.addEventListener('input', () => {
+        showValidation();
+        onChange();
+      });
       showValidation();
       row.append(labeled('Filter field', fieldSelect), labeled('Operator', operator), labeled('Value', value),
         validation, rowActions(filters, index, filterRows, addFilter, renderFilters, false));
@@ -231,12 +195,16 @@ export function tableEditor(formBuilder) {
       fieldSelect.addEventListener('change', () => {
         item.fieldId = fieldSelect.value;
         renderSort();
+        onChange();
         sortRows.children[index].querySelector('[data-field]').focus();
       });
       const direction = create('select');
       direction.dataset.direction = '';
       setOptions(direction, [['asc', 'Ascending'], ['desc', 'Descending']], item.direction, 'Choose a direction');
-      direction.addEventListener('change', () => { item.direction = direction.value; });
+      direction.addEventListener('change', () => {
+        item.direction = direction.value;
+        onChange();
+      });
       row.append(labeled('Sort field', fieldSelect), labeled('Direction', direction),
         rowActions(sort, index, sortRows, addSort, renderSort, true));
       return row;
@@ -248,18 +216,21 @@ export function tableEditor(formBuilder) {
     if (addColumn.disabled) return;
     columns.push(columnField.value);
     renderColumns();
+    onChange();
     (columnField.disabled ? columnRows.lastElementChild.querySelector('[data-remove]') : columnField).focus();
   });
   addFilter.addEventListener('click', () => {
     if (addFilter.disabled) return;
     filters.push(defaultFilter(schema[0]));
     renderFilters();
+    onChange();
     filterRows.lastElementChild.querySelector('[data-field]').focus();
   });
   addSort.addEventListener('click', () => {
     if (addSort.disabled) return;
     sort.push({ fieldId: unusedSortFields()[0].id, direction: 'asc' });
     renderSort();
+    onChange();
     sortRows.lastElementChild.querySelector('[data-field]').focus();
   });
 

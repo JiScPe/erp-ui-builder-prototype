@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERP Prototype</title>
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/builder.css">
 <style>
-  #orders-dashboard, #order-panel, #schema-builder { background: var(--color-surface); border: 1px solid var(--color-border); padding: 1.25rem; border-radius: var(--radius); margin-block: 1rem }
+  #orders-dashboard, #order-panel { background: var(--color-surface); border: 1px solid var(--color-border); padding: 1.25rem; border-radius: var(--radius); margin-block: 1rem }
   .order-header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
   .order-header .actions, .order-header h2 { margin: 0 }
   .orders-table-scroll { overflow: auto }
@@ -25,36 +26,7 @@
   .order-value span, #order-fields small { color: #4b596b }
   #order-delete-confirm { max-width: min(28rem, calc(100% - 2rem)); border: 1px solid #b8c6d6; border-radius: .6rem; padding: 1.25rem }
   #order-delete-confirm::backdrop { background: #17233166 }
-  #schema-controls, #schema-fields, [data-option-list] { display: grid; gap: .8rem }
-  #schema-controls { margin: 0; padding: 0; border: 0; min-inline-size: 0 }
-  #schema-fields fieldset { display: grid; gap: .65rem; border: 1px solid #dfe5ea; border-radius: .5rem; min-inline-size: 0 }
-  #schema-fields textarea { resize: vertical }
-  [data-option-list]:not(:empty) { margin-block-end: .65rem }
-  .checkbox { display: flex; align-items: center }
-  #form-builder, #form-preview-section { border-top: 1px solid #dfe5ea; padding-top: 1rem }
-  #form-preview-section { margin-top: 1rem }
-  .form-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem }
-  .form-workspace h4, #form-preview h4 { margin-block: 0 .5rem }
-  #form-palette, #form-items { display: grid; gap: .55rem; align-content: start }
-  #form-palette button { white-space: normal; overflow-wrap: anywhere; text-align: start }
-  #form-canvas { min-width: 0; min-height: 8rem; padding: .75rem; border: 1px dashed #8b9aab; border-radius: .5rem }
-  #form-canvas[data-drag-over] { border-color: #285ea8; background: #eef5ff }
-  #form-empty { margin-block: 1rem; text-align: center }
-  #form-items { margin: 0; padding: 0; list-style: none }
-  #form-items > li { min-width: 0; position: relative; padding: .65rem; background: #f6f8fa; border: 1px solid #dfe5ea; border-radius: .4rem }
-  #form-items > li[data-drop-before] { box-shadow: 0 -.2rem #285ea8 }
-  #form-items > li[data-drop-after] { box-shadow: 0 .2rem #285ea8 }
-  .form-item-title { display: flex; align-items: center; gap: .5rem; overflow-wrap: anywhere }
-  [data-form-drag], #form-palette button[draggable="true"]:enabled { cursor: grab }
-  [data-form-drag] { padding: .15rem .35rem; border: 1px solid #dfe5ea; border-radius: .25rem }
-  .form-item-actions { display: flex; align-items: end; flex-wrap: wrap; gap: .4rem; margin-top: .5rem }
-  .form-item-actions button, .form-item-actions select { padding: .3rem .45rem }
-  #form-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem }
-  #form-preview > [data-width="2"] { grid-column: 1 / -1 }
-  #form-preview input, #form-preview select, [data-form-heading] { min-width: 0; width: 100% }
-  #form-preview > * { overflow-wrap: anywhere }
   @media (max-width: 38rem) {
-    .form-workspace, #form-preview { grid-template-columns: minmax(0, 1fr) }
     #order-fields, .order-values { grid-template-columns: minmax(0, 1fr) }
   }
 </style>
@@ -145,39 +117,83 @@
     </dialog>
   </section>
   <section id="schema-builder" aria-labelledby="schema-heading" hidden>
-    <h2 id="schema-heading">Purchase order schema</h2>
-    <form id="schema-form" hidden>
-      <fieldset id="schema-controls">
-        <div id="schema-fields"></div>
+    <h2 id="schema-heading">Builder</h2>
+    <div class="builder-command surface">
+      <div class="builder-command-row">
+        <p id="schema-status" class="status-message" role="status" tabindex="-1"></p>
         <div class="actions">
-          <button id="schema-add" type="button">Add field</button>
+          <button id="schema-save" type="submit" form="schema-form" disabled>Save draft</button>
+          <button id="schema-publish" type="button" disabled>Publish</button>
         </div>
-        <div id="form-builder" role="region" aria-labelledby="form-builder-title">
-          <h3 id="form-builder-title">Form Builder</h3>
-          <div class="form-workspace">
-            <div>
-              <h4 id="form-palette-title">Components</h4>
+      </div>
+      <p id="schema-feedback" class="status-message" role="status" data-tone="error"></p>
+      <button id="schema-reload" type="button" hidden>Reload saved draft</button>
+    </div>
+    <form id="schema-form" novalidate hidden>
+      <div class="builder-tabs surface" role="tablist" aria-label="Builder settings">
+        <button id="schema-tab" type="button" role="tab" aria-controls="schema-panel" aria-selected="true">Schema</button>
+        <button id="form-tab" type="button" role="tab" aria-controls="form-builder" aria-selected="false" tabindex="-1">Form</button>
+        <button id="table-tab" type="button" role="tab" aria-controls="table-builder" aria-selected="false" tabindex="-1">Table</button>
+      </div>
+      <fieldset id="schema-controls">
+        <div id="schema-panel" class="surface builder-panel" role="tabpanel" aria-labelledby="schema-tab" tabindex="0">
+          <div class="builder-panel-header">
+            <h3>Purchase order fields</h3>
+            <button id="schema-add" type="button">Add field</button>
+          </div>
+          <p id="schema-empty">Add a field to start the draft.</p>
+          <div id="schema-fields"></div>
+        </div>
+        <div id="form-builder" role="tabpanel" aria-labelledby="form-tab" tabindex="0" hidden>
+          <div class="form-workspace surface">
+            <div class="builder-panel form-components">
+              <h3 id="form-palette-title">Components</h3>
               <div id="form-palette" role="group" aria-labelledby="form-palette-title"></div>
             </div>
-            <div id="form-canvas" role="group" aria-labelledby="form-canvas-title">
-              <h4 id="form-canvas-title">Form layout</h4>
+            <div id="form-canvas" class="builder-panel" role="group" aria-labelledby="form-canvas-title">
+              <h3 id="form-canvas-title">Form layout</h3>
               <p id="form-empty">Drag or add a component to start the form.</p>
               <ol id="form-items" aria-label="Form order"></ol>
             </div>
           </div>
+          <div id="form-preview-section" class="surface builder-panel">
+            <h3>Draft preview</h3>
+            <p id="form-preview-empty">The draft form is empty.</p>
+            <div id="form-preview"></div>
+          </div>
         </div>
-        <div class="actions">
-          <button id="schema-save" type="submit">Save draft</button>
+        <div id="table-builder" role="tabpanel" aria-labelledby="table-tab" tabindex="0" hidden>
+          <div class="table-settings">
+            <div class="surface builder-panel" role="group" aria-labelledby="table-columns-title">
+              <h3 id="table-columns-title">Columns</h3>
+              <ol id="table-columns" aria-label="Column order"></ol>
+              <div class="column-add">
+                <label>Column field<select id="table-column-field"></select></label>
+                <button type="button" id="table-add-column">Add column</button>
+              </div>
+            </div>
+            <div class="surface builder-panel" role="group" aria-labelledby="table-filters-title">
+              <h3 id="table-filters-title">Filters</h3>
+              <ol id="table-filters" aria-label="Filter rules"></ol>
+              <button type="button" id="table-add-filter">Add filter</button>
+            </div>
+            <div class="surface builder-panel" role="group" aria-labelledby="table-sort-title">
+              <h3 id="table-sort-title">Sort</h3>
+              <ol id="table-sort" aria-label="Sort priority"></ol>
+              <button type="button" id="table-add-sort">Add sort</button>
+            </div>
+          </div>
         </div>
       </fieldset>
     </form>
-    <p id="schema-status" role="status"></p>
-    <button id="schema-reload" type="button" hidden>Reload saved draft</button>
-    <div id="form-preview-section" hidden>
-      <h3>Draft preview</h3>
-      <p id="form-preview-empty">The draft form is empty.</p>
-      <div id="form-preview"></div>
-    </div>
+    <dialog id="schema-publish-confirm" aria-labelledby="schema-publish-title" aria-describedby="schema-publish-description">
+      <h2 id="schema-publish-title">Publish draft?</h2>
+      <p id="schema-publish-description">Publishing applies the saved draft to the purchase order table and form for everyone.</p>
+      <form method="dialog" class="actions">
+        <button type="submit" value="cancel" autofocus>Cancel</button>
+        <button type="submit" value="publish" class="primary-action">Publish</button>
+      </form>
+    </dialog>
     <template id="form-item-template">
       <li>
         <div class="form-item-title">
