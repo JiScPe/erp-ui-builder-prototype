@@ -38,7 +38,7 @@
 #orders-table td { vertical-align: middle; white-space: pre-wrap }
 #orders-table tbody tr:last-child td { border-block-end: 0 }
 #orders-table tr:focus-within td, #orders-table tr:hover td { background: var(--color-page) }
-#orders-table .text-action { min-height: 2rem; padding: .1875rem .375rem; margin-inline-start: -.375rem }
+#orders-table .text-action { min-height: 2rem; padding: .1875rem .375rem; margin-inline-start: -.375rem; white-space: nowrap }
 #orders-pagination { align-items: center; justify-content: center; margin-block: 1.25rem 0 }
 #orders-page { color: var(--color-muted); font-size: .875rem }
 
@@ -130,6 +130,7 @@
 #order-delete-confirm .actions { justify-content: end; margin-block: 1rem 0 }
 
 @media (max-width: 42rem) {
+  #orders-table th, #orders-table td { padding-inline: .6875rem }
   #orders-table th:last-child, #orders-table td:last-child {
     position: sticky;
     inset-inline-end: 0;
