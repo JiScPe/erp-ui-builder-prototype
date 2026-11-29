@@ -235,5 +235,13 @@
     <pre id="result"></pre>
   </details>
 </main>
+<dialog id="discard-changes" aria-labelledby="discard-changes-title" aria-describedby="discard-changes-description">
+  <h2 id="discard-changes-title">Discard unsaved changes?</h2>
+  <p id="discard-changes-description">Your changes since the last save will be lost.</p>
+  <form method="dialog" class="actions">
+    <button type="submit" value="keep" autofocus>Keep editing</button>
+    <button type="submit" value="discard" class="danger-action">Discard changes</button>
+  </form>
+</dialog>
 <script type="module" src="/app.js"></script>
 </html>
