@@ -6,6 +6,9 @@ const element = id => document.getElementById(id);
 const status = element('status');
 const form = element('login');
 const result = element('result');
+const workspaceStatus = element('workspace-status');
+const serviceStatus = element('service-status');
+const serviceChecks = element('service-checks');
 const workspace = element('workspace');
 const builder = element('schema-builder');
 const dashboardNav = element('dashboard-nav');
@@ -19,18 +22,31 @@ let authUrl;
 let session;
 let builderLoaded = false;
 
+function updateStatus(target, message, tone = '') {
+  target.dataset.tone = tone;
+  target.textContent = message;
+}
+
 function showSignIn() {
+  const restoreFocus = Boolean(session);
   session?.controller.abort();
   session = undefined;
   builderLoaded = false;
   orders.hide();
   schema.setAdmin(false);
   workspace.hidden = true;
+  serviceChecks.hidden = true;
+  serviceChecks.open = false;
   builderNav.hidden = element('gateway').hidden = true;
   element('identity').textContent = '';
+  element('identity-role').textContent = '';
   result.textContent = '';
   element('auth').hidden = false;
-  status.textContent = 'Sign in to view purchase orders.';
+  form.hidden = false;
+  updateStatus(status, '');
+  updateStatus(serviceStatus, '');
+  workspaceStatus.textContent = '';
+  if (restoreFocus) element('sign-in-title').focus();
 }
 
 function showDashboard() {
@@ -91,21 +107,24 @@ async function refresh() {
   const user = await api('/api/session');
   const isAdmin = user.role === 'admin';
   session = { isAdmin, controller: new AbortController() };
-  element('identity').textContent = data.user.email + (isAdmin ? ' · Admin' : ' · User');
+  element('identity').textContent = data.user.email;
+  element('identity-role').textContent = isAdmin ? 'Admin' : 'User';
   element('auth').hidden = true;
   workspace.hidden = false;
+  serviceChecks.hidden = false;
   builderNav.hidden = element('gateway').hidden = !isAdmin;
-  status.textContent = '';
+  updateStatus(status, '');
   showDashboard();
 }
 
-function action(target, callback) {
+function action(target, actionStatus, callback) {
   target.addEventListener('click', async () => {
     const owner = session;
     if (!owner) return;
     target.disabled = true;
+    updateStatus(actionStatus, '');
     try { await callback(owner.controller.signal); }
-    catch (error) { if (session === owner) status.textContent = error.message; }
+    catch (error) { if (session === owner) updateStatus(actionStatus, error.message, 'error'); }
     finally { target.disabled = false; }
   });
 }
@@ -120,6 +139,7 @@ form.addEventListener('submit', async event => {
   if (!submitter) return;
   const buttons = Array.from(form.querySelectorAll('button'));
   buttons.forEach(button => { button.disabled = true; });
+  updateStatus(status, '');
   try {
     const { email, password, name } = Object.fromEntries(new FormData(form));
     if (submitter.value === 'signup' && !name.trim()) throw new Error('Enter a name to create an account.');
@@ -130,23 +150,23 @@ form.addEventListener('submit', async event => {
     form.reset();
     await refresh();
   } catch (error) {
-    status.textContent = error.message;
+    updateStatus(status, error.message, 'error');
   } finally {
     buttons.forEach(button => { button.disabled = false; });
   }
 });
 
-action(element('postgres'), async signal => {
+action(element('postgres'), serviceStatus, async signal => {
   const data = await api('/api/state', 'GET', true, { signal });
   result.textContent = JSON.stringify(data, null, 2);
-  status.textContent = 'Read ERP state from Neon Postgres.';
+  updateStatus(serviceStatus, 'Read ERP state from Neon Postgres.', 'success');
 });
-action(element('gateway'), async signal => {
+action(element('gateway'), serviceStatus, async signal => {
   const data = await api('/api/ai/test', 'POST', true, { signal });
   result.textContent = data.model + '\n' + data.output;
-  status.textContent = 'Neon AI Gateway returned a completion.';
+  updateStatus(serviceStatus, 'Neon AI Gateway returned a completion.', 'success');
 });
-action(element('signout'), async () => {
+action(element('signout'), workspaceStatus, async () => {
   const { error } = await auth.signOut();
   if (error) throw new Error(error.message);
   showSignIn();
@@ -159,5 +179,5 @@ try {
   auth = createAuthClient(authUrl);
   await refresh();
 } catch (error) {
-  status.textContent = error.message;
+  updateStatus(status, error.message, 'error');
 }

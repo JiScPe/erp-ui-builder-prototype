@@ -5,6 +5,8 @@ administrator designs the order fields, form, and dashboard table in the
 browser. One published configuration drives the table, the order forms,
 and server-side validation.
 
+See the [ERP glossary](GLOSSARY.md) for the terms used in the app.
+
 The browser app uses JavaScript and HTML. Cloudflare Workers serves the app
 and its API, Neon Auth (managed Better Auth) handles email and password
 authentication, and Neon Postgres stores configuration and purchase orders.
@@ -31,7 +33,8 @@ authentication, and Neon Postgres stores configuration and purchase orders.
 
 ```text
 public/
-  index.html           Page markup and styles
+  index.html           Page markup
+  styles.css           Shared styles and workspace shell
 src/
   app.js               Sign-in, session handling, navigation, and API calls
   orders-view.js       Dashboard, pagination, and order forms
