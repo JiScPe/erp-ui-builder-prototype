@@ -34,7 +34,7 @@ export function schemaEditor(api) {
   let session;
   let draft;
   let publishedConfig;
-  let pendingMessage = '';
+  let pending;
   let stale = false;
   const layout = formEditor(() => !draft || controls.disabled, updateActions);
   const table = tableEditor(element('table-builder'), updateActions);
@@ -124,19 +124,23 @@ export function schemaEditor(api) {
   }
 
   function isPending() {
-    return Boolean(pendingMessage || confirmPublish.open);
+    return Boolean(pending || confirmPublish.open);
+  }
+
+  function isWriting() {
+    return Boolean(pending?.writing || confirmPublish.open);
   }
 
   function updateActions() {
     const dirty = hasUnsavedChanges();
-    const published = Boolean(draft && publishedConfig && comparableConfig(draft.config) === comparableConfig(publishedConfig));
-    const readyToPublish = Boolean(draft && draft.draftRevision > 0 && !stale && !dirty && !published);
+    const published = !stale && draft && publishedConfig && comparableConfig(draft.config) === comparableConfig(publishedConfig);
+    const readyToPublish = Boolean(draft && draft.draftRevision > 0 && !stale && !dirty);
     save.disabled = isPending() || !dirty;
     publish.disabled = isPending() || !readyToPublish;
     save.classList.toggle('primary-action', dirty);
     publish.classList.toggle('primary-action', readyToPublish);
 
-    let message = pendingMessage;
+    let message = pending?.message ?? '';
     if (!message && draft) {
       if (dirty) message = 'Unsaved changes';
       else if (published) message = 'Published';
@@ -146,8 +150,8 @@ export function schemaEditor(api) {
     if (status.textContent !== message) status.textContent = message;
   }
 
-  function setPending(message) {
-    pendingMessage = message;
+  function setPending(message, writing = false) {
+    pending = message ? { message, writing } : null;
     controls.disabled = reload.disabled = Boolean(message);
     updateActions();
   }
@@ -164,6 +168,7 @@ export function schemaEditor(api) {
 
   async function loadDraft() {
     const { signal } = session;
+    publishedConfig = null;
     setPending('Loading draft…');
     feedback.textContent = '';
     try {
@@ -254,12 +259,14 @@ export function schemaEditor(api) {
 
     const { signal } = session;
     const active = document.activeElement;
-    setPending('Saving draft…');
+    setPending('Saving draft…', true);
     feedback.textContent = '';
     try {
       const saved = await api(endpoint, 'PUT', true, { body: { config, draftRevision: draft.draftRevision }, signal });
       if (signal.aborted) return;
       draft = saved;
+      // Saving returns only the draft. A publish in another session may have changed the live configuration.
+      publishedConfig = null;
       stale = false;
       fields.querySelectorAll('[data-discard-field]').forEach(button => { button.hidden = true; });
       reload.hidden = true;
@@ -296,7 +303,7 @@ export function schemaEditor(api) {
 
     const { signal } = session;
     const active = document.activeElement;
-    setPending('Publishing draft…');
+    setPending('Publishing draft…', true);
     feedback.textContent = '';
     try {
       const published = await api('/api/metadata/publish', 'POST', true, {
@@ -327,9 +334,15 @@ export function schemaEditor(api) {
 
   return {
     hasUnsavedChanges,
-    isPending,
-    setAdmin(isAdmin) {
+    isWriting,
+    show() {
+      section.hidden = false;
+      session = new AbortController();
+      loadDraft();
+    },
+    hide() {
       session?.abort();
+      session = null;
       draft = null;
       publishedConfig = null;
       stale = false;
@@ -341,10 +354,8 @@ export function schemaEditor(api) {
       activateTab(0);
       setPending('');
       feedback.textContent = '';
-      section.hidden = !isAdmin;
+      section.hidden = true;
       if (confirmPublish.open) confirmPublish.close('');
-      session = isAdmin ? new AbortController() : null;
-      if (session) loadDraft();
     },
   };
 }

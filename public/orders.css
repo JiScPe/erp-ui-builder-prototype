@@ -117,18 +117,6 @@
   padding-block-start: 1rem;
 }
 
-#order-delete-confirm {
-  width: min(28rem, calc(100% - 2rem));
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 1.25rem;
-  color: var(--color-text);
-  background: var(--color-surface);
-}
-#order-delete-confirm::backdrop { background: #16274270 }
-#order-delete-confirm h3 { margin: 0 }
-#order-delete-confirm .actions { justify-content: end; margin-block: 1rem 0 }
-
 @media (max-width: 42rem) {
   #orders-table th, #orders-table td { padding-inline: .6875rem }
   #orders-table th:last-child, #orders-table td:last-child {

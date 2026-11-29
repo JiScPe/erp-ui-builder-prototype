@@ -5,7 +5,7 @@
   --color-text: #162742;
   --color-muted: #495d76;
   --color-border: #d6dfeb;
-  --color-control-border: #899db6;
+  --color-control-border: #768ba5;
   --color-primary: #2256c5;
   --color-primary-hover: #1746a8;
   --color-danger: #b42332;
@@ -204,18 +204,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary)
 .service-checks pre { white-space: pre-wrap; overflow-wrap: anywhere }
 .service-checks pre:empty { display: none }
 
-#discard-changes {
+.confirmation {
   width: min(28rem, calc(100% - 2rem));
-  padding: 1.5rem;
+  padding: 1.25rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text);
   background: var(--color-surface);
 }
-#discard-changes::backdrop { background: #16274266 }
-#discard-changes h2 { margin: 0; font-size: 1.25rem }
-#discard-changes p { color: var(--color-muted) }
-#discard-changes .actions { justify-content: flex-end; margin: 1.25rem 0 0 }
+.confirmation::backdrop { background: #16274266 }
+.confirmation :is(h2, h3) { margin: 0; font-size: 1.25rem }
+.confirmation p { color: var(--color-muted) }
+.confirmation .actions { justify-content: flex-end; margin: 1.25rem 0 0 }
 
 @media (max-width: 42rem) {
   :root { --header-height: 3.25rem; --page-gutter: .875rem }

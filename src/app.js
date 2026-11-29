@@ -12,6 +12,8 @@ const serviceStatus = element('service-status');
 const serviceChecks = element('service-checks');
 const workspace = element('workspace');
 const builder = element('schema-builder');
+const signOut = element('signout');
+const workspaceControls = [workspace, element('orders-dashboard'), element('order-panel'), builder, serviceChecks];
 const dashboardNav = element('dashboard-nav');
 const builderNav = element('builder-nav');
 const schema = schemaEditor(api);
@@ -21,20 +23,22 @@ const orders = ordersView(api, locked => {
 let auth;
 let authUrl;
 let session;
-let builderLoaded = false;
 
 function updateStatus(target, message, tone = '') {
   target.dataset.tone = tone;
   target.textContent = message;
 }
 
+function lockWorkspace(locked) {
+  for (const controls of workspaceControls) controls.inert = locked;
+}
+
 function showSignIn() {
   const restoreFocus = Boolean(session);
   session?.controller.abort();
   session = undefined;
-  builderLoaded = false;
   orders.hide();
-  schema.setAdmin(false);
+  schema.hide();
   workspace.hidden = true;
   serviceChecks.hidden = true;
   serviceChecks.open = false;
@@ -46,13 +50,14 @@ function showSignIn() {
   form.hidden = false;
   updateStatus(status, '');
   updateStatus(serviceStatus, '');
-  workspaceStatus.textContent = '';
+  updateStatus(workspaceStatus, '');
+  lockWorkspace(false);
   if (restoreFocus) element('sign-in-title').focus();
 }
 
 function showDashboard() {
   if (!session || dashboardNav.disabled) return;
-  builder.hidden = true;
+  if (!builder.hidden) schema.hide();
   builderNav.removeAttribute('aria-current');
   dashboardNav.setAttribute('aria-current', 'page');
   orders.show();
@@ -63,12 +68,7 @@ function showBuilder() {
   orders.hide();
   dashboardNav.removeAttribute('aria-current');
   builderNav.setAttribute('aria-current', 'page');
-  if (!builderLoaded) {
-    schema.setAdmin(true);
-    builderLoaded = true;
-  } else {
-    builder.hidden = false;
-  }
+  schema.show();
   element('schema-heading').focus();
 }
 
@@ -78,8 +78,12 @@ function hasUnsavedChanges() {
 
 async function canLeaveWorkspaceView() {
   const owner = session;
-  if (!owner || dashboardNav.disabled || (!builder.hidden && schema.isPending())) return false;
-  return (!hasUnsavedChanges() || await confirmDiscardChanges()) && session === owner;
+  if (!owner || workspaceLocked()) return false;
+  return (!hasUnsavedChanges() || await confirmDiscardChanges()) && session === owner && !workspaceLocked();
+}
+
+function workspaceLocked() {
+  return session?.signingOut || dashboardNav.disabled || schema.isWriting();
 }
 
 async function api(path, method = 'GET', authenticated = true, { body, signal } = {}) {
@@ -91,15 +95,16 @@ async function api(path, method = 'GET', authenticated = true, { body, signal } 
     const { token } = response.ok ? await response.json() : {};
     signal?.throwIfAborted();
     if (!token) {
-      showSignIn();
+      if (!session?.signingOut) showSignIn();
       throw new Error('Sign in required');
     }
+    if (method !== 'GET' && session?.signingOut) throw new Error('Sign-out is in progress.');
     headers.Authorization = 'Bearer ' + token;
   }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch(path, { method, headers, body: JSON.stringify(body), signal });
   signal?.throwIfAborted();
-  if (response.status === 401) showSignIn();
+  if (response.status === 401 && !session?.signingOut) showSignIn();
   const data = response.status === 204 ? null : await response.json();
   signal?.throwIfAborted();
   if (!response.ok) {
@@ -128,10 +133,10 @@ async function refresh() {
   showDashboard();
 }
 
-function action(target, actionStatus, callback, canStart) {
+function action(target, actionStatus, callback) {
   target.addEventListener('click', async () => {
     const owner = session;
-    if (!owner || (canStart && !await canStart())) return;
+    if (!owner || owner.signingOut) return;
     target.disabled = true;
     updateStatus(actionStatus, '');
     try { await callback(owner.controller.signal); }
@@ -142,13 +147,7 @@ function action(target, actionStatus, callback, canStart) {
 
 element('schema-heading').tabIndex = -1;
 dashboardNav.addEventListener('click', async () => {
-  const leavingBuilder = !builder.hidden;
-  if (!await canLeaveWorkspaceView()) return;
-  if (leavingBuilder && schema.hasUnsavedChanges()) {
-    schema.setAdmin(false);
-    builderLoaded = false;
-  }
-  showDashboard();
+  if (await canLeaveWorkspaceView()) showDashboard();
 });
 builderNav.addEventListener('click', async () => {
   if (builder.hidden && session?.isAdmin && await canLeaveWorkspaceView()) showBuilder();
@@ -192,11 +191,23 @@ action(element('gateway'), serviceStatus, async signal => {
   result.textContent = data.model + '\n' + data.output;
   updateStatus(serviceStatus, 'Neon AI Gateway returned a completion.', 'success');
 });
-action(element('signout'), workspaceStatus, async () => {
-  const { error } = await auth.signOut();
-  if (error) throw new Error(error.message);
-  showSignIn();
-}, canLeaveWorkspaceView);
+signOut.addEventListener('click', async () => {
+  const owner = session;
+  if (!await canLeaveWorkspaceView()) return;
+  owner.signingOut = true;
+  lockWorkspace(true);
+  updateStatus(workspaceStatus, 'Signing out…');
+  try {
+    const { error } = await auth.signOut();
+    if (error) throw new Error(error.message);
+    showSignIn();
+  } catch (error) {
+    owner.signingOut = false;
+    lockWorkspace(false);
+    updateStatus(workspaceStatus, error.message, 'error');
+    signOut.focus();
+  }
+});
 
 try {
   const config = await api('/api/config', 'GET', false);
@@ -205,5 +216,6 @@ try {
   auth = createAuthClient(authUrl);
   await refresh();
 } catch (error) {
+  if (auth) showSignIn();
   updateStatus(status, error.message, 'error');
 }
