@@ -2,7 +2,7 @@ import { layoutFor } from '../metadata.js';
 
 const itemLimit = 50;
 
-export function formEditor(isDisabled) {
+export function formEditor(isDisabled, onChange) {
   const element = id => document.getElementById(id);
   const section = element('form-builder');
   const palette = element('form-palette');
@@ -53,6 +53,7 @@ export function formEditor(isDisabled) {
         heading.addEventListener('input', () => {
           item.label = heading.value;
           renderPreview();
+          onChange();
         });
       } else {
         headingLabel.remove();
@@ -63,6 +64,7 @@ export function formEditor(isDisabled) {
       width.addEventListener('change', () => {
         item.width = Number(width.value);
         renderPreview();
+        onChange();
       });
       row.querySelector('[data-form-up]').disabled = index === 0;
       row.querySelector('[data-form-down]').disabled = index === items.length - 1;
@@ -117,6 +119,7 @@ export function formEditor(isDisabled) {
       : { kind: 'heading', id: crypto.randomUUID(), label: 'Heading', width: 2 };
     items.splice(index, 0, item);
     render();
+    onChange();
     return list.children[index];
   }
 
@@ -125,6 +128,7 @@ export function formEditor(isDisabled) {
     const [item] = items.splice(index, 1);
     items.splice(destination, 0, item);
     render();
+    onChange();
     return list.children[destination];
   }
 
@@ -146,6 +150,7 @@ export function formEditor(isDisabled) {
     if (button.hasAttribute('data-form-remove')) {
       items.splice(index, 1);
       render();
+      onChange();
       const next = list.children[index] ?? list.lastElementChild;
       (next?.querySelector('[data-form-remove]') ?? palette.querySelector('button')).focus();
       return;
@@ -208,6 +213,10 @@ export function formEditor(isDisabled) {
     else move(drag.index, index);
     drag = null;
     clearDropMarker();
+  });
+
+  preview.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
   });
 
   section.addEventListener('dragend', () => {
