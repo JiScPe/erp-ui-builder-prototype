@@ -3,197 +3,183 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERP Prototype</title>
-<style>
-  * { box-sizing: border-box }
-  body { max-width: 54rem; margin: 3rem auto; padding: 0 1.25rem; font: 16px/1.5 system-ui; color: #172331; background: #f6f8fa }
-  section { background: white; border: 1px solid #dfe5ea; padding: 1.25rem; border-radius: .75rem; margin-block: 1rem }
-  h1, h2 { line-height: 1.2 }
-  form, label { display: grid; gap: .4rem }
-  form { gap: .8rem }
-  .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-block: .7rem }
-  input, button, select, textarea { font: inherit; padding: .5rem .7rem }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere }
-  .workspace-bar, .order-header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
-  .workspace-bar nav, .order-header .actions { margin: 0 }
-  .workspace-bar p, .order-header h2 { margin: 0 }
-  #workspace details { margin-top: .85rem }
-  #workspace summary { cursor: pointer; color: #4b596b }
-  .orders-table-scroll { overflow: auto }
-  #orders-table { width: 100%; border-collapse: collapse; text-align: left }
-  #orders-table th, #orders-table td { padding: .65rem .75rem; border-bottom: 1px solid #dfe5ea; vertical-align: top }
-  #orders-table th { background: #f5f8fc; color: #3d4c5e }
-  #orders-table td { min-width: 6rem; max-width: 20rem; overflow-wrap: anywhere; white-space: pre-wrap }
-  #orders-table button, .workspace-bar button { white-space: nowrap }
-  .primary-action { background: #285ea8; border: 1px solid #285ea8; color: white; border-radius: .35rem }
-  .primary-action:disabled { opacity: .55 }
-  #orders-table button, #orders-pagination button, #order-back { border: 1px solid #b8c6d6; border-radius: .35rem; background: white }
-  #orders-dashboard button:focus-visible, #order-panel button:focus-visible, #workspace button:focus-visible { outline: 2px solid #285ea8; outline-offset: 2px }
-  #orders-page { align-self: center; color: #4b596b }
-  #order-controls { border: 0; margin: 0; padding: 0; min-width: 0 }
-  #order-fields, .order-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 }
-  #order-fields > [data-width="2"], .order-values > [data-width="2"] { grid-column: 1 / -1 }
-  #order-fields input, #order-fields select { min-width: 0; width: 100% }
-  #order-fields h3, .order-values h3 { margin: .25rem 0 0 }
-  .order-value, #order-fields label { min-width: 0; overflow-wrap: anywhere }
-  .order-value strong, .order-value span { display: block; white-space: pre-wrap }
-  .order-value span, #order-fields small { color: #4b596b }
-  #order-delete-confirm { max-width: min(28rem, calc(100% - 2rem)); border: 1px solid #b8c6d6; border-radius: .6rem; padding: 1.25rem }
-  #order-delete-confirm::backdrop { background: #17233166 }
-  #schema-controls, #schema-fields, [data-option-list] { display: grid; gap: .8rem }
-  #schema-controls { margin: 0; padding: 0; border: 0; min-inline-size: 0 }
-  #schema-fields fieldset { display: grid; gap: .65rem; border: 1px solid #dfe5ea; border-radius: .5rem; min-inline-size: 0 }
-  #schema-fields textarea { resize: vertical }
-  [data-option-list]:not(:empty) { margin-block-end: .65rem }
-  .checkbox { display: flex; align-items: center }
-  #form-builder, #form-preview-section { border-top: 1px solid #dfe5ea; padding-top: 1rem }
-  #form-preview-section { margin-top: 1rem }
-  .form-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem }
-  .form-workspace h4, #form-preview h4 { margin-block: 0 .5rem }
-  #form-palette, #form-items { display: grid; gap: .55rem; align-content: start }
-  #form-palette button { white-space: normal; overflow-wrap: anywhere; text-align: start }
-  #form-canvas { min-width: 0; min-height: 8rem; padding: .75rem; border: 1px dashed #8b9aab; border-radius: .5rem }
-  #form-canvas[data-drag-over] { border-color: #285ea8; background: #eef5ff }
-  #form-empty { margin-block: 1rem; text-align: center }
-  #form-items { margin: 0; padding: 0; list-style: none }
-  #form-items > li { min-width: 0; position: relative; padding: .65rem; background: #f6f8fa; border: 1px solid #dfe5ea; border-radius: .4rem }
-  #form-items > li[data-drop-before] { box-shadow: 0 -.2rem #285ea8 }
-  #form-items > li[data-drop-after] { box-shadow: 0 .2rem #285ea8 }
-  .form-item-title { display: flex; align-items: center; gap: .5rem; overflow-wrap: anywhere }
-  [data-form-drag], #form-palette button[draggable="true"]:enabled { cursor: grab }
-  [data-form-drag] { padding: .15rem .35rem; border: 1px solid #dfe5ea; border-radius: .25rem }
-  .form-item-actions { display: flex; align-items: end; flex-wrap: wrap; gap: .4rem; margin-top: .5rem }
-  .form-item-actions button, .form-item-actions select { padding: .3rem .45rem }
-  #form-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem }
-  #form-preview > [data-width="2"] { grid-column: 1 / -1 }
-  #form-preview input, #form-preview select, [data-form-heading] { min-width: 0; width: 100% }
-  #form-preview > * { overflow-wrap: anywhere }
-  @media (max-width: 38rem) {
-    .form-workspace, #form-preview { grid-template-columns: minmax(0, 1fr) }
-    #order-fields, .order-values { grid-template-columns: minmax(0, 1fr) }
-  }
-  [hidden] { display: none !important }
-</style>
-<main>
-  <h1>ERP Prototype</h1>
-  <p role="status" id="status">Checking Neon configuration…</p>
-  <section id="auth" hidden>
-    <h2>Account</h2>
-    <form id="login">
-      <label>Name (new accounts)<input name="name" autocomplete="name"></label>
-      <label>Email<input required name="email" type="email" autocomplete="email"></label>
-      <label>Password<input required name="password" type="password" autocomplete="current-password"></label>
-      <div class="actions">
-        <button name="action" value="signin">Sign in</button>
-        <button name="action" value="signup">Create account</button>
-      </div>
-    </form>
-  </section>
-  <section id="workspace" aria-label="Workspace" hidden>
-    <div class="workspace-bar">
-      <p id="identity"></p>
-      <nav class="actions" aria-label="Workspace">
-        <button id="dashboard-nav" type="button" aria-current="page">Dashboard</button>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/orders.css">
+<link rel="stylesheet" href="/builder.css">
+<header class="app-header">
+  <div class="workspace-bar">
+    <h1 class="app-brand">ERP Prototype</h1>
+    <div id="workspace" hidden>
+      <nav class="workspace-nav" aria-label="Workspace">
+        <button id="dashboard-nav" type="button" aria-current="page">Purchase orders</button>
         <button id="builder-nav" type="button" hidden>Builder</button>
-        <button id="signout" type="button">Sign out</button>
       </nav>
-    </div>
-    <details>
-      <summary>Service checks</summary>
-      <div class="actions">
-        <button id="postgres" type="button">Read Postgres state</button>
-        <button id="gateway" type="button" hidden>Test AI Gateway</button>
+      <div class="workspace-account">
+        <p class="account-identity"><span id="identity"></span><span id="identity-role"></span></p>
+        <button id="signout" class="secondary-action" type="button">Sign out</button>
       </div>
-      <pre id="result"></pre>
-    </details>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="auth" class="sign-in-screen" aria-labelledby="sign-in-title">
+    <div class="surface sign-in-card">
+      <h2 id="sign-in-title" tabindex="-1">Sign in</h2>
+      <form id="login" hidden>
+        <label>Name (new accounts)<input name="name" autocomplete="name"></label>
+        <label>Email<input required name="email" type="email" autocomplete="email"></label>
+        <label>Password<input required name="password" type="password" autocomplete="current-password"></label>
+        <div class="sign-in-actions">
+          <button class="primary-action" name="action" value="signin">Sign in</button>
+          <button class="secondary-action" name="action" value="signup">Create account</button>
+        </div>
+      </form>
+      <p id="status" class="status-message" role="status">Checking Neon configuration…</p>
+    </div>
   </section>
-  <section id="orders-dashboard" aria-labelledby="orders-title" hidden>
+  <p id="workspace-status" class="status-message" role="status"></p>
+  <section id="orders-dashboard" class="orders-screen" aria-labelledby="orders-title" hidden>
     <div class="order-header">
       <h2 id="orders-title" tabindex="-1">Purchase orders</h2>
-      <div class="actions">
-        <button id="orders-refresh" type="button">Refresh</button>
-        <button id="orders-new" class="primary-action" type="button" disabled>New</button>
+      <button id="orders-new" class="primary-action" type="button" disabled>New purchase order</button>
+    </div>
+    <div class="surface orders-surface">
+      <div class="orders-toolbar">
+        <button id="orders-refresh" type="button" aria-controls="orders-table"><span aria-hidden="true">⟳</span> Refresh</button>
+      </div>
+      <p id="orders-status" class="status-message" role="status"></p>
+      <div id="orders-table-wrap" class="orders-table-scroll" role="region" aria-label="Purchase orders table" tabindex="0" hidden>
+        <table id="orders-table" aria-label="Purchase orders"><thead></thead><tbody></tbody></table>
       </div>
     </div>
-    <p id="orders-status" role="status"></p>
-    <div id="orders-table-wrap" class="orders-table-scroll" role="region" aria-label="Purchase orders table" tabindex="0" hidden>
-      <table id="orders-table" aria-label="Purchase orders"><thead></thead><tbody></tbody></table>
-    </div>
-    <div id="orders-pagination" class="actions" aria-label="Order pages" hidden>
-      <button id="orders-previous" type="button">Previous</button>
+    <div id="orders-pagination" class="actions" role="group" aria-label="Order pages" hidden>
+      <button id="orders-previous" type="button" aria-controls="orders-table">Previous</button>
       <span id="orders-page"></span>
-      <button id="orders-next" type="button">Next</button>
+      <button id="orders-next" type="button" aria-controls="orders-table">Next</button>
     </div>
   </section>
-  <section id="order-panel" aria-labelledby="order-title" hidden>
-    <div class="order-header">
+  <section id="order-panel" class="orders-screen" aria-labelledby="order-title" hidden>
+    <button id="order-back" class="text-action" type="button"><span aria-hidden="true">←</span> Back to purchase orders</button>
+    <div id="order-header" class="order-header">
       <h2 id="order-title" tabindex="-1"></h2>
-      <button id="order-back" type="button">Back to orders</button>
+      <div id="order-detail-actions" class="actions" hidden>
+        <button id="order-edit" class="primary-action" type="button">Edit</button>
+        <details id="order-more-actions">
+          <summary>More actions</summary>
+          <div class="surface order-action-list">
+            <button id="order-delete" type="button">Delete order</button>
+          </div>
+        </details>
+      </div>
     </div>
-    <p id="order-status" role="status"></p>
-    <div id="order-detail" hidden>
-      <p id="order-created"></p>
+    <p id="order-status" class="status-message" role="status"></p>
+    <div id="order-detail" class="surface order-card" hidden>
+      <div class="order-detail-heading">
+        <h3>Order details</h3>
+        <p id="order-created"></p>
+      </div>
       <div id="order-values" class="order-values"></div>
       <details id="order-other" hidden>
         <summary>Other saved values</summary>
         <div id="order-other-values" class="order-values"></div>
       </details>
-      <div class="actions">
-        <button id="order-edit" class="primary-action" type="button">Edit</button>
-        <button id="order-delete" type="button">Delete</button>
-      </div>
     </div>
-    <form id="order-editor" hidden>
+    <form id="order-editor" class="surface order-card" hidden>
       <fieldset id="order-controls">
         <div id="order-fields"></div>
-        <div class="actions">
-          <button id="order-save" class="primary-action" type="submit">Save</button>
+        <div id="order-form-footer" class="actions">
           <button id="order-cancel" type="button">Cancel</button>
+          <button id="order-save" class="primary-action" type="submit">Save</button>
         </div>
       </fieldset>
     </form>
-    <dialog id="order-delete-confirm" aria-labelledby="order-delete-title">
+    <dialog id="order-delete-confirm" class="confirmation" aria-labelledby="order-delete-title" aria-describedby="order-delete-description">
       <h3 id="order-delete-title">Delete this order?</h3>
-      <p>This permanently removes the order from the list.</p>
+      <p id="order-delete-description">This permanently removes the purchase order.</p>
       <div class="actions">
         <button id="order-delete-cancel" type="button" autofocus>Cancel</button>
-        <button id="order-delete-apply" type="button">Delete order</button>
+        <button id="order-delete-apply" class="danger-action" type="button">Delete order</button>
       </div>
     </dialog>
   </section>
   <section id="schema-builder" aria-labelledby="schema-heading" hidden>
-    <h2 id="schema-heading">Purchase order schema</h2>
-    <form id="schema-form" hidden>
-      <fieldset id="schema-controls">
-        <div id="schema-fields"></div>
+    <h2 id="schema-heading">Builder</h2>
+    <div class="builder-command surface">
+      <div class="builder-command-row">
+        <p id="schema-status" class="status-message" role="status" tabindex="-1"></p>
         <div class="actions">
-          <button id="schema-add" type="button">Add field</button>
+          <button id="schema-save" type="submit" form="schema-form" disabled>Save draft</button>
+          <button id="schema-publish" type="button" disabled>Publish</button>
         </div>
-        <div id="form-builder" role="region" aria-labelledby="form-builder-title">
-          <h3 id="form-builder-title">Form Builder</h3>
-          <div class="form-workspace">
-            <div>
-              <h4 id="form-palette-title">Components</h4>
+      </div>
+      <p id="schema-feedback" class="status-message" role="status" data-tone="error"></p>
+      <button id="schema-reload" type="button" hidden>Reload saved draft</button>
+    </div>
+    <form id="schema-form" novalidate hidden>
+      <div class="builder-tabs surface" role="tablist" aria-label="Builder settings">
+        <button id="schema-tab" type="button" role="tab" aria-controls="schema-panel" aria-selected="true">Schema</button>
+        <button id="form-tab" type="button" role="tab" aria-controls="form-builder" aria-selected="false" tabindex="-1">Form</button>
+        <button id="table-tab" type="button" role="tab" aria-controls="table-builder" aria-selected="false" tabindex="-1">Table</button>
+      </div>
+      <fieldset id="schema-controls">
+        <div id="schema-panel" class="surface builder-panel" role="tabpanel" aria-labelledby="schema-tab" tabindex="0">
+          <div class="builder-panel-header">
+            <h3>Purchase order fields</h3>
+            <button id="schema-add" type="button">Add field</button>
+          </div>
+          <p id="schema-empty">Add a field to start the draft.</p>
+          <div id="schema-fields"></div>
+        </div>
+        <div id="form-builder" role="tabpanel" aria-labelledby="form-tab" tabindex="0" hidden>
+          <div class="form-workspace surface">
+            <div class="builder-panel form-components">
+              <h3 id="form-palette-title">Components</h3>
               <div id="form-palette" role="group" aria-labelledby="form-palette-title"></div>
             </div>
-            <div id="form-canvas" role="group" aria-labelledby="form-canvas-title">
-              <h4 id="form-canvas-title">Form layout</h4>
+            <div id="form-canvas" class="builder-panel" role="group" aria-labelledby="form-canvas-title">
+              <h3 id="form-canvas-title">Form layout</h3>
               <p id="form-empty">Drag or add a component to start the form.</p>
               <ol id="form-items" aria-label="Form order"></ol>
             </div>
           </div>
+          <div id="form-preview-section" class="surface builder-panel">
+            <h3>Draft preview</h3>
+            <p id="form-preview-empty">The draft form is empty.</p>
+            <div id="form-preview"></div>
+          </div>
         </div>
-        <div class="actions">
-          <button id="schema-save" type="submit">Save draft</button>
+        <div id="table-builder" role="tabpanel" aria-labelledby="table-tab" tabindex="0" hidden>
+          <div class="table-settings">
+            <div class="surface builder-panel" role="group" aria-labelledby="table-columns-title">
+              <h3 id="table-columns-title">Columns</h3>
+              <ol id="table-columns" aria-label="Column order"></ol>
+              <div class="column-add">
+                <label>Column field<select id="table-column-field"></select></label>
+                <button type="button" id="table-add-column">Add column</button>
+              </div>
+            </div>
+            <div class="surface builder-panel" role="group" aria-labelledby="table-filters-title">
+              <h3 id="table-filters-title">Filters</h3>
+              <ol id="table-filters" aria-label="Filter rules"></ol>
+              <button type="button" id="table-add-filter">Add filter</button>
+            </div>
+            <div class="surface builder-panel" role="group" aria-labelledby="table-sort-title">
+              <h3 id="table-sort-title">Sort</h3>
+              <ol id="table-sort" aria-label="Sort priority"></ol>
+              <button type="button" id="table-add-sort">Add sort</button>
+            </div>
+          </div>
         </div>
       </fieldset>
     </form>
-    <p id="schema-status" role="status"></p>
-    <button id="schema-reload" type="button" hidden>Reload saved draft</button>
-    <div id="form-preview-section" hidden>
-      <h3>Draft preview</h3>
-      <p id="form-preview-empty">The draft form is empty.</p>
-      <div id="form-preview"></div>
-    </div>
+    <dialog id="schema-publish-confirm" class="confirmation" aria-labelledby="schema-publish-title" aria-describedby="schema-publish-description">
+      <h2 id="schema-publish-title">Publish draft?</h2>
+      <p id="schema-publish-description">Publishing applies the saved draft to the purchase order table and form for everyone.</p>
+      <form method="dialog" class="actions">
+        <button type="submit" value="cancel" autofocus>Cancel</button>
+        <button type="submit" value="publish" class="primary-action">Publish</button>
+      </form>
+    </dialog>
     <template id="form-item-template">
       <li>
         <div class="form-item-title">
@@ -241,6 +227,23 @@
       </div>
     </template>
   </section>
+  <details id="service-checks" class="service-checks" hidden>
+    <summary>Service checks</summary>
+    <div class="actions">
+      <button id="postgres" type="button">Read Postgres state</button>
+      <button id="gateway" type="button" hidden>Test AI Gateway</button>
+    </div>
+    <p id="service-status" class="status-message" role="status"></p>
+    <pre id="result"></pre>
+  </details>
 </main>
+<dialog id="discard-changes" class="confirmation" aria-labelledby="discard-changes-title" aria-describedby="discard-changes-description">
+  <h2 id="discard-changes-title">Discard unsaved changes?</h2>
+  <p id="discard-changes-description">Your changes since the last save will be lost.</p>
+  <form method="dialog" class="actions">
+    <button type="submit" value="keep" autofocus>Keep editing</button>
+    <button type="submit" value="discard" class="danger-action">Discard changes</button>
+  </form>
+</dialog>
 <script type="module" src="/app.js"></script>
 </html>

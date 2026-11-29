@@ -1,0 +1,151 @@
+#schema-builder { margin-block: 1.75rem }
+#schema-heading {
+  margin: 0 0 1rem;
+  font-size: clamp(1.75rem, 4vw, 2.375rem);
+  letter-spacing: -.03em;
+}
+
+.builder-command {
+  position: sticky;
+  z-index: 2;
+  top: .5rem;
+  padding: .75rem 1rem;
+  margin-block-end: 1rem;
+  box-shadow: 0 .125rem .5rem #16274212;
+}
+
+.builder-command-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+}
+
+.builder-command .actions { margin: 0 }
+#schema-status { color: var(--color-text); font-weight: 650; margin: 0 }
+#schema-feedback { margin-block: .5rem 0 }
+#schema-feedback:empty { margin: 0 }
+#schema-reload { margin-block-start: .5rem }
+
+.builder-tabs {
+  display: flex;
+  padding-inline: .375rem;
+  gap: .125rem;
+}
+
+.builder-tabs button {
+  color: var(--color-muted);
+  border: 0;
+  border-radius: 0;
+  padding-inline: 1.25rem;
+  background: transparent;
+  box-shadow: inset 0 -.1875rem transparent;
+}
+
+.builder-tabs button[aria-selected="true"] {
+  color: var(--color-primary);
+  box-shadow: inset 0 -.1875rem var(--color-primary);
+}
+
+.builder-tabs button:focus-visible { outline-offset: -4px }
+#schema-controls { margin: 0; padding: 0; border: 0; min-inline-size: 0 }
+#schema-form [role="tab"], #schema-controls [role="tabpanel"],
+#schema-controls :is(button, input, select, textarea) { scroll-margin-top: 8rem }
+.builder-panel { min-width: 0; padding: 1rem }
+.builder-panel h3 { margin: 0 0 .875rem; font-size: 1.125rem; letter-spacing: -.01em }
+.builder-panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem }
+.builder-panel-header h3 { margin: 0 }
+#schema-empty, #form-empty, #form-preview-empty { color: var(--color-muted); margin-block: .875rem 0 }
+
+#schema-fields, [data-option-list] { display: grid; gap: .75rem }
+#schema-fields:not(:empty) { margin-block-start: .875rem }
+#schema-fields fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .75rem;
+  padding: .75rem;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+#schema-fields fieldset legend { color: var(--color-muted); padding-inline: .25rem; font-size: .875rem }
+#schema-fields :is(input:not([type="checkbox"]), select, textarea) { min-width: 0; width: 100% }
+#schema-fields [data-options], #schema-fields [data-discard-field] { grid-column: 1 / -1; justify-self: start }
+#schema-fields [data-options] { justify-self: stretch }
+[data-option-list]:not(:empty) { margin-block-end: .625rem }
+[data-option-list] > div { display: flex; align-items: end; flex-wrap: wrap; gap: .625rem }
+[data-option-list] label { flex: 1 1 10rem }
+#schema-fields .checkbox { display: flex; align-items: center; min-height: 2.5rem }
+#schema-fields .checkbox input { margin: 0; width: 1rem; height: 1rem }
+
+.form-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+}
+
+.form-components { border-inline-end: 1px solid var(--color-border) }
+#form-palette, #form-items, #table-builder ol { display: grid; gap: .625rem; align-content: start }
+#form-palette button { color: var(--color-primary); overflow-wrap: anywhere }
+#form-canvas { min-height: 12rem }
+#form-canvas[data-drag-over] { background: var(--color-page) }
+#form-items, #table-builder ol { margin: 0; padding: 0; list-style: none }
+
+#form-items > li, #table-builder li {
+  min-width: 0;
+  padding: .625rem;
+  background: var(--color-page);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+#form-items > li {
+  display: grid;
+  gap: .625rem;
+  grid-template-columns: minmax(8rem, 1fr) auto;
+  align-items: center;
+}
+
+#form-items > li[data-kind="heading"] [data-heading-label] { grid-column: 1 / -1; grid-row: 2 }
+#form-items > li[data-drop-before] { box-shadow: 0 -.2rem var(--color-primary) }
+#form-items > li[data-drop-after] { box-shadow: 0 .2rem var(--color-primary) }
+.form-item-title { display: flex; align-items: center; gap: .5rem; min-width: 0; overflow-wrap: anywhere }
+[data-form-drag], #form-palette button[draggable="true"]:enabled { cursor: grab }
+[data-form-drag] { padding: .125rem .25rem; color: var(--color-muted) }
+.form-item-actions { display: flex; align-items: end; flex-wrap: wrap; gap: .375rem }
+.form-item-actions label { font-size: .875rem }
+.form-item-actions :is(button, select), #table-builder li button { padding: .375rem .5rem }
+
+#form-preview-section { margin-block-start: .875rem }
+#form-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem }
+#form-preview:not(:empty) { padding: .875rem; border: 1px solid var(--color-border); border-radius: var(--radius-control) }
+#form-preview > [data-width="2"] { grid-column: 1 / -1 }
+#form-preview input, #form-preview select, [data-form-heading] { min-width: 0; width: 100% }
+#form-preview > * { overflow-wrap: anywhere }
+#form-preview h4 { margin: 0; font-size: 1rem }
+
+.table-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem }
+.table-settings > :first-child { grid-column: 1 / -1 }
+#table-builder li { display: grid; gap: .5rem; overflow-wrap: anywhere }
+#table-builder li .actions { margin: 0 }
+#table-columns li { grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+#table-builder ol:not(:empty) { margin-block-end: .875rem }
+#table-builder :is(select, input, textarea) { min-width: 0; width: 100% }
+#table-builder .filter-error { color: var(--color-danger); margin: 0 }
+.column-add { display: flex; flex-wrap: wrap; align-items: end; gap: .625rem }
+.column-add label { flex: 1 1 10rem }
+
+@media (max-width: 55rem) {
+  #form-items > li { grid-template-columns: minmax(0, 1fr) }
+}
+
+@media (max-width: 42rem) {
+  .builder-command { padding: .625rem .75rem }
+  #schema-form [role="tab"], #schema-controls [role="tabpanel"],
+  #schema-controls :is(button, input, select, textarea) { scroll-margin-top: 11rem }
+  #schema-fields fieldset, .form-workspace, #form-preview, .table-settings { grid-template-columns: minmax(0, 1fr) }
+  .form-components { border-inline-end: 0; border-block-end: 1px solid var(--color-border) }
+  #table-columns li { grid-template-columns: minmax(0, 1fr) }
+}
